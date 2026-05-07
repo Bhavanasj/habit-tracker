@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>21-Day Challenge Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #F4C0D1; --pink-dark: #D4537E; --pink-deep: #7A2A45;
+    --purple: #C8BFEC; --purple-dark: #7B5CC0; --purple-deep: #3C2080;
+    --teal: #9FE1CB; --teal-dark: #1D9E75; --teal-deep: #085041;
+    --amber: #FAC775; --amber-dark: #BA7517; --amber-deep: #633806;
+    --blue: #B5D4F4; --blue-dark: #185FA5; --blue-deep: #042C53;
+    --bg: #faf9ff;
+    --surface: #ffffff;
+    --text-primary: #1a1a2e;
+    --text-secondary: #4a4a6a;
+    --text-muted: #8888aa;
+    --border: #e8e4f8;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(100,80,180,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding-bottom: 2rem;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.25rem 0.75rem;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .app-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 600;
+    color: var(--purple-deep);
+    letter-spacing: -0.3px;
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; }
+  .sync-btn {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500;
+    padding: 5px 12px; border-radius: 20px;
+    border: 1.5px solid var(--purple-dark);
+    background: transparent; color: var(--purple-dark);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .sync-btn:hover { background: #f3eeff; }
+  .sync-btn.syncing { opacity: 0.6; pointer-events: none; }
+  .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #ccc; flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .sync-dot.ok { background: #1D9E75; }
+  .sync-dot.err { background: #D4537E; }
+  .sync-dot.loading { background: var(--amber-dark); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Day nav ── */
+  .day-nav {
+    background: var(--surface);
+    padding: 0.75rem 1.25rem;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--purple-dark);
+    font-size: 16px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .nav-btn:hover { background: #f3eeff; border-color: var(--purple-dark); }
+  .nav-btn:active { transform: scale(0.92); }
+  .day-info { flex: 1; }
+  .day-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px; font-weight: 600;
+    color: var(--purple-deep);
+  }
+  .day-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .progress-wrap { flex: 1; max-width: 120px; }
+  .progress-track {
+    background: #ede8f8; border-radius: 8px; height: 6px; overflow: hidden;
+  }
+  .progress-fill {
+    background: linear-gradient(90deg, var(--purple-dark), var(--pink-dark));
+    height: 6px; border-radius: 8px; transition: width 0.4s ease;
+  }
+  .progress-label { font-size: 10px; color: var(--text-muted); margin-top: 3px; text-align: right; }
+
+  /* ── Streak map ── */
+  .streak-map {
+    padding: 1rem 1.25rem 0.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .streak-map-title {
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+  }
+  .dot-grid { display: grid; grid-template-columns: repeat(21, 1fr); gap: 4px; }
+  .dot {
+    aspect-ratio: 1; border-radius: 50%;
+    background: #ede8f8; border: 1.5px solid transparent;
+    cursor: pointer; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s;
+  }
+  .dot:hover { transform: scale(1.2); }
+  .dot:active { transform: scale(0.9); }
+  .dot span { font-size: 7px; font-weight: 700; color: #9999bb; }
+  .dot.full { background: var(--purple-dark); border-color: var(--purple-deep); }
+  .dot.full span { color: white; }
+  .dot.partial { background: var(--pink); border-color: var(--pink-dark); }
+  .dot.partial span { color: var(--pink-deep); }
+  .dot.current { border: 2px solid var(--purple-dark); background: #f3eeff; }
+  .dot.current span { color: var(--purple-dark); }
+  .dot-legend { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .dot-legend span { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; }
+  .dot-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+
+  /* ── Streak cards ── */
+  .streak-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; padding: 1rem 1.25rem;
+  }
+  .scard {
+    border-radius: var(--radius-sm); padding: 12px 10px;
+    text-align: center; border: 1px solid transparent;
+  }
+  .scard.fire { background: #fff3e8; border-color: #ffcf9a; }
+  .scard.best { background: #e8f7f1; border-color: #9fe1cb; }
+  .scard.full { background: #f3eeff; border-color: #d8caff; }
+  .scard-icon { font-size: 18px; margin-bottom: 2px; }
+  .scard-num { font-size: 18px; font-weight: 600; }
+  .scard.fire .scard-num { color: #c05a00; }
+  .scard.best .scard-num { color: #0a6644; }
+  .scard.full .scard-num { color: var(--purple-deep); }
+  .scard-label { font-size: 10px; font-weight: 600; margin-top: 2px; }
+  .scard.fire .scard-label { color: #8c3d00; }
+  .scard.best .scard-label { color: #084d33; }
+  .scard.full .scard-label { color: #4a2e99; }
+
+  /* ── Today stats ── */
+  .today-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; padding: 0 1.25rem 1rem;
+  }
+  .tstat {
+    background: var(--surface); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); padding: 10px;
+    text-align: center; box-shadow: var(--shadow);
+  }
+  .tstat-num { font-size: 22px; font-weight: 600; color: var(--purple-deep); }
+  .tstat-label { font-size: 10px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+
+  /* ── Schedule blocks ── */
+  .schedule { padding: 0 1.25rem; }
+  .section-label {
+    font-size: 10px; font-weight: 700; color: var(--purple-dark);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    margin: 1.2rem 0 0.5rem;
+  }
+  .block {
+    display: flex; align-items: center; gap: 12px;
+    border-radius: var(--radius); padding: 12px 14px;
+    margin-bottom: 8px; cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: opacity 0.2s, transform 0.15s;
+    box-shadow: var(--shadow);
+    -webkit-user-select: none; user-select: none;
+  }
+  .block:active { transform: scale(0.98); }
+  .block.done { opacity: 0.45; }
+  .block.done .block-title { text-decoration: line-through; color: var(--text-muted); }
+  .check-circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid #ccc; display: flex;
+    align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 13px; font-weight: 700;
+    color: white; transition: all 0.2s;
+  }
+  .block.done .check-circle { background: var(--purple-dark); border-color: var(--purple-dark); }
+  .block-body { flex: 1; min-width: 0; }
+  .block-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .block-note { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .time-pill {
+    font-size: 10px; font-weight: 700; padding: 4px 9px;
+    border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Reset ── */
+  .reset-wrap { padding: 0.5rem 1.25rem 1rem; }
+  .reset-btn {
+    width: 100%; padding: 11px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: transparent;
+    color: var(--text-muted); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .reset-btn:hover { border-color: var(--pink-dark); color: var(--pink-dark); background: #fff0f5; }
+
+  /* ── Auth modal ── */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(30,20,60,0.45); z-index: 200;
+    align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 20px;
+    padding: 1.75rem; max-width: 380px; width: 100%;
+    box-shadow: 0 8px 40px rgba(100,80,180,0.18);
+  }
+  .modal h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; color: var(--purple-deep); margin-bottom: 8px;
+  }
+  .modal p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem; }
+  .modal input {
+    width: 100%; padding: 10px 14px; border-radius: 10px;
+    border: 1.5px solid var(--border); font-size: 14px;
+    font-family: 'DM Sans', sans-serif; color: var(--text-primary);
+    background: var(--bg); outline: none; margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .modal input:focus { border-color: var(--purple-dark); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .btn-primary {
+    flex: 1; padding: 10px; border-radius: 10px;
+    background: var(--purple-dark); color: white;
+    border: none; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-secondary {
+    padding: 10px 16px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: transparent;
+    color: var(--text-secondary); font-size: 14px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+  }
+  .modal-note {
+    font-size: 11px; color: var(--text-muted); margin-top: 10px;
+    line-height: 1.5;
+  }
+  .modal-note a { color: var(--purple-dark); }
+  .error-msg { font-size: 12px; color: var(--pink-dark); margin-top: -6px; margin-bottom: 8px; display: none; }
+  .error-msg.show { display: block; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--text-primary); color: white;
+    padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 500;
+    z-index: 300; transition: transform 0.3s ease; white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 400px) {
+    .streak-cards, .today-stats { grid-template-columns: repeat(3, 1fr); }
+    .scard-num { font-size: 15px; }
+    .block-title { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-row">
+    <h1>21-Day Challenge</h1>
+    <button class="sync-btn" id="syncBtn" onclick="handleSyncBtn()">
+      <span class="sync-dot" id="syncDot"></span>
+      <span id="syncLabel">Connect</span>
+    </button>
+  </div>
+</header>
+
+<div class="day-nav">
+  <button class="nav-btn" onclick="changeDay(-1)">&#8592;</button>
+  <div class="day-info">
+    <div class="day-label" id="dayLabel">Day 1</div>
+    <div class="day-sub" id="daySub">Tap a block to check it off</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:4.76%"></div></div>
+    <div class="progress-label" id="progressLabel">1 / 21</div>
+  </div>
+  <button class="nav-btn" onclick="changeDay(1)">&#8594;</button>
+</div>
+
+<div class="streak-map">
+  <div class="streak-map-title">21-day streak map</div>
+  <div class="dot-grid" id="dotGrid"></div>
+  <div class="dot-legend">
+    <span><i style="background:#7B5CC0;"></i>Full day</span>
+    <span><i style="background:#F4C0D1; border:1px solid #D4537E;"></i>Partial</span>
+    <span><i style="background:#f3eeff; border:2px solid #7B5CC0;"></i>Today</span>
+    <span><i style="background:#ede8f8;"></i>Not started</span>
+  </div>
+</div>
+
+<div class="streak-cards">
+  <div class="scard fire">
+    <div class="scard-icon">🔥</div>
+    <div class="scard-num" id="streakCurrent">0</div>
+    <div class="scard-label">Current streak</div>
+  </div>
+  <div class="scard best">
+    <div class="scard-icon">★</div>
+    <div class="scard-num" id="streakBest">0</div>
+    <div class="scard-label">Best streak</div>
+  </div>
+  <div class="scard full">
+    <div class="scard-icon">◆</div>
+    <div class="scard-num" id="streakFull">0/21</div>
+    <div class="scard-label">Full days</div>
+  </div>
+</div>
+
+<div class="today-stats">
+  <div class="tstat"><div class="tstat-num" id="statDone">0</div><div class="tstat-label">Done</div></div>
+  <div class="tstat"><div class="tstat-num" id="statLeft">0</div><div class="tstat-label">Remaining</div></div>
+  <div class="tstat"><div class="tstat-num" id="statPct">0%</div><div class="tstat-label">Complete</div></div>
+</div>
+
+<div class="schedule" id="schedule"></div>
+
+<div class="reset-wrap">
+  <button class="reset-btn" onclick="resetDay()">Reset today's blocks</button>
+</div>
+
+<!-- Auth modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Sync with GitHub</h2>
+    <p>Enter a GitHub Personal Access Token to sync your progress across all devices. Your data is saved privately to a GitHub Gist.</p>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+      Create one at <strong>github.com → Settings → Developer settings → Personal access tokens → Tokens (classic)</strong> with <strong>gist</strong> scope checked.
+    </p>
+    <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+    <div class="error-msg" id="errorMsg">Invalid token or network error. Please try again.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="connectGitHub()">Connect ↗</button>
+    </div>
+    <div class="modal-note">Your token is stored only in this browser's localStorage. It is never sent anywhere except directly to the GitHub API. <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens" target="_blank">Learn more</a></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCHEDULE = [
+  { section: 'Morning routine', items: [
+    { time: '7:30', title: 'Wake up & make bed', note: '' },
+    { time: '7:50', title: 'Fresh up', note: '' },
+    { time: '7:55', title: 'Drink water', note: '' },
+  ]},
+  { section: 'Morning activity', items: [
+    { time: '8:00–8:30', title: 'Yoga / walking', note: '' },
+    { time: '8:30–9:00', title: 'Breakfast & coffee', note: '' },
+  ]},
+  { section: 'Job search', items: [
+    { time: '9:00–12:00', title: 'Apply to jobs', note: '15–20 applications' },
+    { time: '12:00–1:00', title: 'Lunch break', note: '' },
+    { time: '1:00–2:30', title: 'Reach out to HR', note: 'Recruiters at companies you applied to' },
+    { time: '2:30–4:00', title: 'Specific company outreach', note: '' },
+  ]},
+  { section: 'Afternoon', items: [
+    { time: '4:00–5:00', title: 'Coffee & break', note: '' },
+    { time: '5:00–7:00', title: 'Projects & LinkedIn post', note: 'Schedule posts in advance' },
+    { time: '7:00–8:00', title: 'Cook & meal prep', note: 'Dinner + next day prep' },
+  ]},
+  { section: 'Evening', items: [
+    { time: '8:00–9:30', title: 'Projects / learn something new', note: 'June–July: CodePath (8–10pm)' },
+    { time: '9:30–11:00', title: 'Calls & rest', note: '' },
+    { time: '11:00–12:00', title: 'Read book & sleep', note: '' },
+  ]},
+];
+
+const BLOCK_COLORS = [
+  { bg:'#FFF0F5', border:'#E8A0BC', pill:'#D4537E', pillText:'#fff' },
+  { bg:'#F3EEFF', border:'#B5A8E8', pill:'#7B5CC0', pillText:'#fff' },
+  { bg:'#E6F7F2', border:'#5DCAA5', pill:'#1D9E75', pillText:'#fff' },
+  { bg:'#FFF8EC', border:'#EF9F27', pill:'#BA7517', pillText:'#fff' },
+  { bg:'#EEF5FF', border:'#85B7EB', pill:'#185FA5', pillText:'#fff' },
+];
+
+const TOTAL = SCHEDULE.reduce((a,s)=>a+s.items.length,0);
+let currentDay = 1;
+let appState = {};
+let gistId = null;
+let ghToken = null;
+let syncTimer = null;
+
+function stateKey(d){ return 'd'+d; }
+function getDay(d){ if(!appState[stateKey(d)]) appState[stateKey(d)]=new Array(TOTAL).fill(false); return appState[stateKey(d)]; }
+
+function getDayStatus(d){
+  const c=getDay(d), done=c.filter(Boolean).length;
+  if(done===0) return 'empty';
+  if(done===TOTAL) return 'full';
+  return 'partial';
+}
+
+function computeStreaks(){
+  let best=0,full=0,streak=0;
+  for(let d=1;d<=21;d++){
+    if(getDayStatus(d)==='full'){streak++;full++;best=Math.max(best,streak);}
+    else streak=0;
+  }
+  let cs=0;
+  for(let d=currentDay;d>=1;d--){
+    if(getDayStatus(d)==='full') cs++;
+    else break;
+  }
+  return{current:cs,best,full};
+}
+
+function toggleBlock(idx){
+  const day=getDay(currentDay);
+  day[idx]=!day[idx];
+  saveLocal();
+  render();
+  scheduleSyncToGist();
+}
+
+function resetDay(){
+  appState[stateKey(currentDay)]=new Array(TOTAL).fill(false);
+  saveLocal(); render(); scheduleSyncToGist();
+}
+
+function changeDay(d){
+  currentDay=Math.max(1,Math.min(21,currentDay+d));
+  render();
+}
+
+function goToDay(d){ currentDay=d; render(); }
+
+function saveLocal(){
+  localStorage.setItem('challenge_state', JSON.stringify(appState));
+  localStorage.setItem('challenge_day', currentDay);
+}
+
+function loadLocal(){
+  try{
+    const s=localStorage.getItem('challenge_state');
+    if(s) appState=JSON.parse(s);
+    const d=localStorage.getItem('challenge_day');
+    if(d) currentDay=parseInt(d)||1;
+  }catch(e){}
+}
+
+/* ── GitHub Gist sync ── */
+function scheduleSyncToGist(){
+  if(!ghToken) return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(syncToGist, 1500);
+}
+
+async function syncToGist(){
+  if(!ghToken) return;
+  setSyncState('loading');
+  try{
+    const body={files:{'challenge-data.json':{content:JSON.stringify(appState)}}};
+    const url=gistId?`https://api.github.com/gists/${gistId}`:'https://api.github.com/gists';
+    const method=gistId?'PATCH':'POST';
+    if(!gistId) body.description='21-Day Challenge Progress';
+    if(!gistId) body.public=false;
+    const res=await fetch(url,{method,headers:{'Authorization':'token '+ghToken,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!res.ok) throw new Error('sync failed');
+    const data=await res.json();
+    gistId=data.id;
+    localStorage.setItem('challenge_gist_id',gistId);
+    setSyncState('ok');
+    showToast('Progress saved ✓');
+  }catch(e){
+    setSyncState('err');
+    showToast('Sync failed — check connection');
+  }
+}
+
+async function loadFromGist(){
+  if(!ghToken||!gistId) return;
+  setSyncState('loading');
+  try{
+    const res=await fetch(`https://api.github.com/gists/${gistId}`,{headers:{'Authorization':'token '+ghToken}});
+    if(!res.ok) throw new Error();
+    const data=await res.json();
+    const content=data.files?.['challenge-data.json']?.content;
+    if(content){
+      appState=JSON.parse(content);
+      saveLocal();
+      render();
+      showToast('Progress loaded ✓');
+    }
+    setSyncState('ok');
+  }catch(e){ setSyncState('err'); }
+}
+
+function setSyncState(s){
+  const dot=document.getElementById('syncDot');
+  const lbl=document.getElementById('syncLabel');
+  dot.className='sync-dot '+s;
+  if(s==='ok') lbl.textContent='Synced';
+  else if(s==='loading') lbl.textContent='Syncing…';
+  else if(s==='err') lbl.textContent='Sync error';
+}
+
+/* ── Auth modal ── */
+function handleSyncBtn(){
+  if(ghToken){ syncToGist(); return; }
+  document.getElementById('modalBg').classList.add('open');
+  document.getElementById('tokenInput').value='';
+  document.getElementById('errorMsg').classList.remove('show');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+
+async function connectGitHub(){
+  const token=document.getElementById('tokenInput').value.trim();
+  if(!token) return;
+  document.getElementById('errorMsg').classList.remove('show');
+  const btn=document.querySelector('.btn-primary');
+  btn.textContent='Connecting…'; btn.disabled=true;
+  try{
+    const res=await fetch('https://api.github.com/user',{headers:{'Authorization':'token '+token}});
+    if(!res.ok) throw new Error();
+    ghToken=token;
+    localStorage.setItem('challenge_token',token);
+    closeModal();
+    document.getElementById('syncLabel').textContent='Connected';
+    await syncToGist();
+    if(gistId) await loadFromGist();
+  }catch(e){
+    document.getElementById('errorMsg').classList.add('show');
+  }finally{ btn.textContent='Connect ↗'; btn.disabled=false; }
+}
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ── Render ── */
+function render(){
+  saveLocal();
+  const checks=getDay(currentDay);
+  document.getElementById('dayLabel').textContent='Day '+currentDay;
+  document.getElementById('progressFill').style.width=Math.round(currentDay/21*100)+'%';
+  document.getElementById('progressLabel').textContent=currentDay+' / 21';
+
+  const done=checks.filter(Boolean).length;
+  const pct=Math.round(done/TOTAL*100);
+  document.getElementById('daySub').textContent=done===TOTAL?'Day complete! Amazing work 🎉':'Tap a block to check it off';
+  document.getElementById('statDone').textContent=done;
+  document.getElementById('statLeft').textContent=TOTAL-done;
+  document.getElementById('statPct').textContent=pct+'%';
+
+  const {current,best,full}=computeStreaks();
+  document.getElementById('streakCurrent').textContent=current+(current===1?' day':' days');
+  document.getElementById('streakBest').textContent=best+(best===1?' day':' days');
+  document.getElementById('streakFull').textContent=full+'/21';
+
+  let dots='';
+  for(let d=1;d<=21;d++){
+    const s=getDayStatus(d);
+    let cls=d===currentDay?'current':s==='full'?'full':s==='partial'?'partial':'';
+    dots+=`<div class="dot ${cls}" onclick="goToDay(${d})" title="Day ${d}"><span>${d}</span></div>`;
+  }
+  document.getElementById('dotGrid').innerHTML=dots;
+
+  let flatIdx=0, html='';
+  SCHEDULE.forEach(section=>{
+    html+=`<div class="section-label">${section.section}</div>`;
+    section.items.forEach(item=>{
+      const c=BLOCK_COLORS[flatIdx%BLOCK_COLORS.length];
+      const isDone=checks[flatIdx];
+      html+=`<div class="block${isDone?' done':''}" onclick="toggleBlock(${flatIdx})" style="background:${c.bg};border-color:${c.border}">
+        <div class="check-circle">${isDone?'✓':''}</div>
+        <div class="block-body">
+          <div class="block-title">${item.title}</div>
+          ${item.note?`<div class="block-note">${item.note}</div>`:''}
+        </div>
+        <span class="time-pill" style="background:${c.pill};color:${c.pillText}">${item.time}</span>
+      </div>`;
+      flatIdx++;
+    });
+  });
+  document.getElementById('schedule').innerHTML=html;
+}
+
+/* ── Init ── */
+loadLocal();
+ghToken=localStorage.getItem('challenge_token')||null;
+gistId=localStorage.getItem('challenge_gist_id')||null;
+if(ghToken){
+  document.getElementById('syncLabel').textContent='Synced';
+  document.getElementById('syncDot').className='sync-dot ok';
+  loadFromGist();
+}
+render();
+</script>
+</body>
+</html>
